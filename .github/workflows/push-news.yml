@@ -1,0 +1,30 @@
+name: push-news
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Send every new item to its language topic
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: python3 tool/push_news.py
+
+      - name: Remember what was already sent
+        run: |
+          if [ -n "$(git status --porcelain tool/push_state.json)" ]; then
+            git config user.name "kaiyi-push"
+            git config user.email "kaiyi-push@users.noreply.github.com"
+            git add tool/push_state.json
+            git commit -m "record what was already pushed"
+            git push
+          fi
