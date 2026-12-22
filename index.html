@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <!-- لو التطبيق مش على جذر الدومين، الـbase href بيتظبط وقت البناء
+       بـ --base-href (مثلاً /kaiyi-web/). -->
+  <base href="/kaiyi-web/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="كايي موتورز ايجيبت — موديلات، أسعار، خدمات، وأخبار.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1A1A1A">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="كايي موتورز ايجيبت">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>كايي موتورز ايجيبت | Kaiyi Motors Egypt</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #FAFAFA;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #boot {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1A1A1A;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+    }
+    #boot .dot {
+      width: 10px;
+      height: 10px;
+      margin-inline-start: 8px;
+      border-radius: 50%;
+      background: #E31E24;
+    }
+  </style>
+</head>
+<body>
+  <div id="boot">كايي موتورز ايجيبت<span class="dot"></span></div>
+  <script>
+    // أول ما أول frame يرسم، بنشيل شاشة الانتظار.
+    window.addEventListener('flutter-first-frame', function () {
+      var boot = document.getElementById('boot');
+      if (boot) boot.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
