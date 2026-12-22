@@ -23,13 +23,33 @@ import re
 
 PROJECT_ID = "kaiyi-app"
 API = "https://kaiyimotorsegypt.com/wp-json/wp/v2/posts"
+PAGES_API = "https://kaiyimotorsegypt.com/wp-json/wp/v2/pages"
 STATE_PATH = os.environ.get("PUSH_STATE", "tool/push_state.json")
 SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 
 LANGUAGES = {
-    "ar": {"topic": "all_ar", "title": "كايي موتورز إيجيبت", "lang": "ar"},
-    "en": {"topic": "all_en", "title": "Kaiyi Motors Egypt", "lang": "en"},
+    "ar": {
+        "topic": "all_ar",
+        "title": "كايي موتورز إيجيبت",
+        "lang": "ar",
+        "model_prefix": "موديل جديد: ",
+        "price_text": "{name}: السعر بقى {price}",
+    },
+    "en": {
+        "topic": "all_en",
+        "title": "Kaiyi Motors Egypt",
+        "lang": "en",
+        "model_prefix": "New model: ",
+        "price_text": "{name}: now {price}",
+    },
 }
+
+MODEL_SLUGS = {
+    "kaiyi-x3-pro", "kaiyi-x7", "kaiyi-x7-i-dm", "kaiyi-e5",
+    "e-qute-04", "e04", "kaiyi-e04", "kaiyi-e-qute-04",
+}
+
+MODEL_CODE = re.compile(r"^[A-Z]{1,3}[\s-]*(?:QUTE[\s-]*)?\d{1,3}\b")
 
 
 def clean(text):
@@ -37,6 +57,67 @@ def clean(text):
     text = unescape(text)
     text = text.split(" | ")[0]
     return re.sub(r"\s+", " ", text).strip()
+
+
+def title_of(page):
+    title = page.get("title")
+    if isinstance(title, dict):
+        return title.get("rendered", "")
+    return title or ""
+
+
+def is_model_page(slug, title):
+    s = (slug or "").strip().lower()
+    if s in MODEL_SLUGS or s.startswith("kaiyi-"):
+        return True
+    t = (title or "").strip().upper()
+    return bool(MODEL_CODE.match(t) or MODEL_CODE.match(s.upper()))
+
+
+def fetch_models(lang, per_page=100):
+    query = urllib.parse.urlencode(
+        {"lang": lang, "per_page": per_page, "_fields": "id,slug,title,link,modified"}
+    )
+    req = urllib.request.Request(
+        f"{PAGES_API}?{query}",
+        headers={"User-Agent": "kaiyi-push/1.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        pages = json.load(r)
+    return [p for p in pages if is_model_page(p.get("slug", ""), title_of(p))]
+
+
+PRICE_TRIM = re.compile(
+    r'elementor-price-list-title"[^>]*>\s*([^<]+?)\s*</span>[\s\S]{0,600}?'
+    r'elementor-price-list-price"[^>]*>\s*([^<]+?)\s*</span>',
+    re.I,
+)
+PRICE_FALLBACK = re.compile(
+    r'(\d{1,3}(?:,\d{3})+)\s*(جنيه مصري|ج\.م|EGP|LE)', re.I
+)
+
+
+def fetch_page_content(page_id, lang):
+    query = urllib.parse.urlencode({"_fields": "id,content", "context": "view"})
+    req = urllib.request.Request(
+        f"{PAGES_API}/{page_id}?{query}",
+        headers={"User-Agent": "kaiyi-push/1.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=40) as r:
+        page = json.load(r)
+    content = page.get("content") or {}
+    return content.get("rendered", "") if isinstance(content, dict) else ""
+
+
+def price_of(html):
+    match = PRICE_TRIM.search(html)
+    if match:
+        price = clean(match.group(2))
+        if price:
+            return price
+    text = unescape(re.sub(r"<[^>]+>", " ", html))
+    fallback = PRICE_FALLBACK.search(text)
+    return fallback.group(0).strip() if fallback else None
 
 
 def fetch_posts(lang, per_page=10):
@@ -121,7 +202,16 @@ def send(token, topic, title, body, link=None):
         "message": {
             "topic": topic,
             "notification": {"title": title, "body": body},
-            "android": {"priority": "high", "notification": {"channel_id": "kaiyi_channel"}},
+            "android": {
+                "priority": "high",
+                "notification": {
+                    "channel_id": "kaiyi_channel",
+                    "sound": "default",
+                    "default_sound": True,
+                    "default_vibrate_timings": True,
+                    "notification_priority": "PRIORITY_MAX",
+                },
+            },
             "data": {"type": "news", **({"link": link} if link else {})},
         }
     }
@@ -170,6 +260,15 @@ def main():
         state = {"sent": {"ar": [], "en": []}}
         for code, cfg in LANGUAGES.items():
             state["sent"][code] = [str(p["id"]) for p in fetch_posts(cfg["lang"])]
+            models = fetch_models(cfg["lang"])
+            state["sent"][f"models_{code}"] = [str(p["id"]) for p in models]
+            state.setdefault("prices", {})[code] = {
+                p.get("slug", ""): {
+                    "modified": p.get("modified"),
+                    "price": price_of(fetch_page_content(p["id"], cfg["lang"])),
+                }
+                for p in models
+            }
         save_state(state)
         print("seeded", {k: len(v) for k, v in state["sent"].items()})
         return
@@ -189,6 +288,44 @@ def main():
             sent_ids.insert(0, pid)
             changed = True
         del sent_ids[200:]
+
+        model_ids = state["sent"].setdefault(f"models_{code}", [])
+        for page in fetch_models(cfg["lang"]):
+            pid = str(page["id"])
+            if pid in model_ids:
+                continue
+            name = clean(title_of(page))
+            if not name:
+                continue
+            body = cfg["model_prefix"] + name
+            result = send(token, cfg["topic"], cfg["title"], body, page.get("link"))
+            print("pushed model", code, pid, body, result.get("name"))
+            model_ids.insert(0, pid)
+            changed = True
+        del model_ids[200:]
+
+        prices = state.setdefault("prices", {}).setdefault(code, {})
+        for page in fetch_models(cfg["lang"]):
+            slug = page.get("slug", "")
+            modified = page.get("modified")
+            record = prices.get(slug)
+            if record is not None and record.get("modified") == modified:
+                continue
+            price = price_of(fetch_page_content(page["id"], cfg["lang"]))
+            if record is None:
+                prices[slug] = {"modified": modified, "price": price}
+                continue
+            if price is None:
+                prices[slug] = {"modified": modified, "price": None}
+                continue
+            if record.get("price") != price:
+                name = clean(title_of(page))
+                if name:
+                    body = cfg["price_text"].format(name=name, price=price)
+                    result = send(token, cfg["topic"], cfg["title"], body, page.get("link"))
+                    print("pushed price", code, page["id"], body, result.get("name"))
+                    changed = True
+            prices[slug] = {"modified": modified, "price": price}
 
     if changed:
         save_state(state)
