@@ -26,37 +26,73 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: #FAFAFA;
+      background: #1A1A1A;
       overscroll-behavior: none;
       -webkit-tap-highlight-color: transparent;
     }
-    #boot {
+
+    /* شاشة الإطلاق: نفس لون سبلاش الموبايل (#1A1A1A) مع اسم التطبيق،
+       بتفضل لحد أول frame من Flutter وبعدها تفيد في 260ms. */
+    #splash {
       position: fixed;
       inset: 0;
+      z-index: 10;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: #1A1A1A;
-      font-size: 15px;
-      letter-spacing: 0.3px;
+      gap: 18px;
+      background: #1A1A1A;
+      opacity: 1;
+      transition: opacity 260ms ease-out;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", sans-serif;
     }
-    #boot .dot {
-      width: 10px;
-      height: 10px;
-      margin-inline-start: 8px;
-      border-radius: 50%;
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #splash img {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      background: #1A1A1A;
+    }
+    #splash .name {
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    #splash .name-ar {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 15px;
+      margin-top: -10px;
+    }
+    #splash .bar {
+      width: 34px;
+      height: 4px;
+      border-radius: 2px;
       background: #E31E24;
+      margin-top: 4px;
     }
   </style>
 </head>
 <body>
-  <div id="boot">كايي موتورز ايجيبت<span class="dot"></span></div>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt="Kaiyi Motors Egypt">
+    <div class="name">Kaiyi Motors Egypt</div>
+    <div class="name-ar">كايي موتورز ايجيبت</div>
+    <div class="bar"></div>
+  </div>
   <script>
-    // أول ما أول frame يرسم، بنشيل شاشة الانتظار.
+    // أول frame من Flutter: فيد قصير للسبلاش وبعدها يتشال من الصفحة.
     window.addEventListener('flutter-first-frame', function () {
-      var boot = document.getElementById('boot');
-      if (boot) boot.remove();
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.classList.add('hide');
+      setTimeout(function () {
+        if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 300);
     });
   </script>
   <script src="flutter_bootstrap.js" async></script>
