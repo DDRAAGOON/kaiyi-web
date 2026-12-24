@@ -1,0 +1,24 @@
+{
+ "landingPage": "/wp-admin/admin.php?page=kaiyi-app-content",
+ "preferredVersions": {
+  "php": "8.3",
+  "wp": "6.7"
+ },
+ "login": true,
+ "steps": [
+  {
+   "step": "installPlugin",
+   "pluginData": {
+    "resource": "url",
+    "url": "https://raw.githubusercontent.com/DDRAAGOON/kaiyi-web/main/tmp-preview/kaiyi-app-content-1.1.0.zip"
+   },
+   "options": {
+    "activate": true
+   }
+  },
+  {
+   "step": "runPHP",
+   "code": "\n$models = [\n  ['slug'=>'kaiyi-x3-pro','name_ar'=>'كايي X3 PRO','name_en'=>'KAIYI X3 PRO','price'=>'919,900','currency_ar'=>'جنيه مصري','currency_en'=>'EGP','image_url'=>'https://kaiyimotorsegypt.com/wp-content/uploads/2026/08/84a5f45f302417d18f061b56889845cc-scaled_result.webp','sort_order'=>1,\n   'specs'=>[['label_ar'=>'المحرك','value_ar'=>'1500 سي سي تيربو','label_en'=>'Engine','value_en'=>'1500 cc turbo'],['label_ar'=>'ناقل الحركة','value_ar'=>'أوتوماتيك','label_en'=>'Transmission','value_en'=>'Automatic']]],\n  ['slug'=>'kaiyi-x7','name_ar'=>'كايي X7','name_en'=>'KAIYI X7','price'=>'1,355,000','currency_ar'=>'جنيه مصري','currency_en'=>'EGP','image_url'=>'https://kaiyimotorsegypt.com/wp-content/uploads/2026/08/83d071ef217f9d281e61972c2703f7da-1300x976_result.webp','sort_order'=>2,\n   'specs'=>[['label_ar'=>'المحرك','value_ar'=>'1500 سي سي','label_en'=>'Engine','value_en'=>'1500 cc']]],\n  ['slug'=>'kaiyi-e5','name_ar'=>'كايي E5','name_en'=>'KAIYI E5','price'=>'849,900','currency_ar'=>'جنيه مصري','currency_en'=>'EGP','image_url'=>'','sort_order'=>3,'specs'=>[]],\n];\nforeach ($models as $m) {\n  $m['specs'] = wp_json_encode($m['specs']);\n  $m['is_published'] = 1;\n  Kaiyi_Content_DB::save_model($m);\n}\nKaiyi_Content_DB::save_news(['title_ar'=>'كايي E5 عرض \"بدل العرض عرضين\"','title_en'=>'KAIYI E5 \"Two Offers\" Deal','body_ar'=>'<p>عرض خاص على كايي E5: تقسيط وشراء نقدي.</p>','body_en'=>'<p>A special offer on the KAIYI E5.</p>','image_url'=>'','published_at'=>'2026-12-18 10:00:00','is_published'=>1]);\nKaiyi_Content_DB::save_news(['title_ar'=>'كايي تفتتح فرع \"نيو ستار\" أمام كايرو فيستيفال سيتي','title_en'=>'KAIYI Opens \"New Star\" Branch Opposite Cairo Festival City','body_ar'=>'<p>فرع جديد لخدمة عملاء القاهرة الجديدة.</p>','body_en'=>'<p>A new branch serving New Cairo.</p>','image_url'=>'','published_at'=>'2026-12-10 09:00:00','is_published'=>1]);\nKaiyi_Content_DB::save_branch(['name_ar'=>'معرض كايرو فيستيفال','name_en'=>'Cairo Festival Showroom','address_ar'=>'كايرو فيستيفال سيتي، القاهرة الجديدة','address_en'=>'Cairo Festival City, New Cairo','lat'=>'30.0301','lng'=>'31.4079','is_service'=>0,'sort_order'=>1,'is_published'=>1]);\nKaiyi_Content_DB::save_branch(['name_ar'=>'مركز خدمة نيو ستار','name_en'=>'New Star Service Centre','address_ar'=>'نيو ستار، أمام كايرو فيستيفال','address_en'=>'New Star, opposite Cairo Festival','lat'=>'30.0315','lng'=>'31.4090','is_service'=>1,'sort_order'=>2,'is_published'=>1]);\n"
+  }
+ ]
+}
